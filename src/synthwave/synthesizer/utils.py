@@ -7,6 +7,7 @@ from sdv.metadata import Metadata
 from importlib.resources import files
 METADATA = yaml.safe_load(files("synthwave.data.understanding_society").joinpath('meta_metadata.yaml').read_text())
 
+
 def _integer_representation(s: pd.Series) -> str:
     """The smallest integer type that holds the column's observed range (as metadata_constructor always did)."""
     _max = s.max()
@@ -84,6 +85,7 @@ def metadata_constructor(df: pd.DataFrame, _table_name: str) -> Metadata:
     md.validate()
     return md
 
+
 def vote(_values):
     _targets = []
     for _v in _values:
@@ -95,6 +97,7 @@ def vote(_values):
         case 1: return _targets[0]
         case _: return Counter(_targets).most_common(1)[0][0]
 # TODO at this stage every cloned hh should be seen as unique but here we pile them all together
+
 
 def clean_imputed_data(_df: pd.DataFrame = None) -> pd.DataFrame:
 
@@ -108,18 +111,31 @@ def clean_imputed_data(_df: pd.DataFrame = None) -> pd.DataFrame:
 
     _df = _df.drop(columns=["Unnamed: 0", ".imp", ".id"])
 
-    _df = _df.drop(columns=["ordinal_household_year", # year was needed for income imputation mostly
-                              "has_partner", # this one is inferred from other fields and was needed for imputation; don't need for singles and couples, m2 are not partners, we have to ignore this for m3+ and mf who might have partners
-                              "total_individuals", # total_individuals is not needed here too, it was used for classification only; it can be recovered later if needed
-                              # total_children should stay for household synthesis
-                              "category_person_final_computed_outcome",
-                              "category_person_individual_interview_outcome",
-                              "category_person_self_completion"])
-    # NOTE we only used these columns for imputation purposes; these are mandatory to drop for everyone. This is applied to all individual records
+    _df = _df.drop(
+        columns=[
+            "ordinal_household_year",  # year was needed for income imputation mostly
+            # has_partner is inferred from other fields and was needed for imputation; don't need for singles and
+            # couples, m2 are not partners, we have to ignore this for m3+ and mf who might have partners
+            "has_partner",
+            # total_individuals is not needed here too, it was used for classification only; it can be recovered
+            # later if needed
+            "total_individuals",
+            # total_children should stay for household synthesis
+            "category_person_final_computed_outcome",
+            "category_person_individual_interview_outcome",
+            "category_person_self_completion",
+        ]
+    )
+    # NOTE we only used these columns for imputation purposes; these are
+    # mandatory to drop for everyone. This is applied to all individual
+    # records
 
     _hh = []
     for _c in _df.columns:
-        if "household" in _c and not (_c.startswith("id_") or (_c == "category_household_type") or (_c == "category_household_location")):
+        if "household" in _c and not (
+            _c.startswith("id_") or (
+                _c == "category_household_type") or (
+                _c == "category_household_location")):
             _hh.append(_c)
 
     # At this stage there MUST be no empty records - aside from ids - therefore any NA checks are redundant; see below
@@ -130,8 +146,21 @@ def clean_imputed_data(_df: pd.DataFrame = None) -> pd.DataFrame:
         _df = _df.drop(columns=[_c]).merge(_clean, on="id_household")
 
     _df = _df[_df["category_household_house_ownership"].ne(97)]
-    # NOTE this category doesn't exist in Census, we have no information to compare against. This bit requires more explanation: information about household ownership unfortunately available not for all households. The 97 code is not present in the Census data meaning such records will never be selected making them useless. We retain them at the imputation stage to have more information about individuals. Two outcomes are possible and at the moment equally likely: there are other households with this code (but missing), and if we remove all those adults such households will be mislabelled as something that's not 97, another case is when there is no households with the actual label 97 (but missing), and by retaining those adults we'll be contaminating households again. This part also has to come *after* the voting, this way we make sure the whole household is removed, and not only selected people from it.
+    # NOTE this category doesn't exist in Census, we have no information to
+    # compare against. This bit requires more explanation: information about
+    # household ownership unfortunately available not for all households. The
+    # 97 code is not present in the Census data meaning such records will
+    # never be selected making them useless. We retain them at the imputation
+    # stage to have more information about individuals. Two outcomes are
+    # possible and at the moment equally likely: there are other households
+    # with this code (but missing), and if we remove all those adults such
+    # households will be mislabelled as something that's not 97, another case
+    # is when there is no households with the actual label 97 (but missing),
+    # and by retaining those adults we'll be contaminating households again.
+    # This part also has to come *after* the voting, this way we make sure the
+    # whole household is removed, and not only selected people from it.
     return _df
+
 
 def mutator(_df: pd.DataFrame, _map: dict = None) -> pd.DataFrame:
     for _c in _df.columns:

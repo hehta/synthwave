@@ -19,7 +19,9 @@ METADATA = yaml.safe_load(files("synthwave.data.understanding_society").joinpath
 
 DEFAULT_OPCODES = yaml.safe_load(files("synthwave.data.understanding_society").joinpath('opcodes.yaml').read_text())
 
-MAX_CHILDREN = yaml.safe_load(files("synthwave.data.understanding_society").joinpath('syntet.yaml').read_text())["MAX_CHILDREN"]
+MAX_CHILDREN = yaml.safe_load(files("synthwave.data.understanding_society").joinpath(
+    'syntet.yaml').read_text())["MAX_CHILDREN"]
+
 
 def format_column_name(_group: str, _native_name: str) -> str:
     def _formatter(_g: str, _dict: dict) -> str:
@@ -39,9 +41,11 @@ def format_column_name(_group: str, _native_name: str) -> str:
         case _:
             return _formatter(_group, METADATA[_group][_native_name])
 
+
 for _k, _v in METADATA.items():
     for _actual_name in _v:
         USOC_NAME_MAP[_actual_name] = format_column_name(_k, _actual_name)
+
 
 def convert_stata_csv(
     path_: str | Path = None, prefix: str = "a", output_dir: str | Path = None
@@ -265,6 +269,7 @@ def merge_usoc_data(
 
     return data, household_response.rename(columns=USOC_NAME_MAP)
 
+
 def _read_usoc_fields(
     path_: str | Path = None, verbose: bool = True
 ) -> dict[pd.DataFrame] | None:
@@ -303,7 +308,7 @@ def _read_usoc_fields(
                 path_ / filename_, engine="pyarrow", dtype_backend="pyarrow"
             )
             final_columns = [
-                #column_ for column_ in USOC_FIELDS if column_ in df.columns
+                # column_ for column_ in USOC_FIELDS if column_ in df.columns
                 column_ for column_ in [1] if column_ in df.columns
             ]
             data[filename_.stem] = df[final_columns]
@@ -315,9 +320,10 @@ def _read_usoc_fields(
     if verbose:
         for k, v in data.items():
             print(k)
-            #print("\t", [column_ for column_ in USOC_FIELDS if column_ in v.columns])
+            # print("\t", [column_ for column_ in USOC_FIELDS if column_ in v.columns])
 
     return data
+
 
 def _find_dangling_fields(path_: str | Path = None) -> set:
     """Ensures that all requested fields are actually in USoc datasets.
@@ -336,11 +342,10 @@ def _find_dangling_fields(path_: str | Path = None) -> set:
     """
     actual_fields = []
     for k, v in _read_usoc_fields(path_, False).items():
-        #actual_fields += [column_ for column_ in USOC_FIELDS if column_ in v.columns]
+        # actual_fields += [column_ for column_ in USOC_FIELDS if column_ in v.columns]
         actual_fields += [column_ for column_ in [1] if column_ in v.columns]
     actual_fields = set(actual_fields)
     return actual_fields.symmetric_difference([1])
-
 
 
 def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
@@ -359,7 +364,8 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
     households = process_households(households)
     # NOTE this procedure might decrease the number of households
     individuals = individuals[individuals["id_household"].isin(households["id_household"])]
-    households = households.merge(individuals.groupby(["id_household"]).size().to_frame(name="total_individuals"), on = "id_household", how="left")
+    households = households.merge(individuals.groupby(["id_household"]).size().to_frame(
+        name="total_individuals"), on="id_household", how="left")
 
     # we follow the census alternative definition: a child is anyone aged 15 and below
     children_indicator = individuals["ordinal_person_age"].lt(16)
@@ -367,9 +373,11 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
     adults = individuals[~children_indicator].copy()
     adults = adults[sorted(adults.columns)]
 
-    children = individuals[children_indicator].copy()[["id_household", "id_person", "indicator_person_sex", "ordinal_person_age", "category_person_ethnic_group"]]
+    children = individuals[children_indicator].copy()[["id_household", "id_person", "indicator_person_sex",
+                                                       "ordinal_person_age", "category_person_ethnic_group"]]
 
-    total_children = children.groupby(["id_household"]).agg(count=pd.NamedAgg(column='ordinal_person_age', aggfunc='count')).reset_index().rename(columns={"count": "total_children"})
+    total_children = children.groupby(["id_household"]).agg(count=pd.NamedAgg(
+        column='ordinal_person_age', aggfunc='count')).reset_index().rename(columns={"count": "total_children"})
 
     households = households.merge(total_children, how="left", on=["id_household"])
     households["total_children"] = households["total_children"].fillna(0).astype("uint8[pyarrow]")
@@ -377,7 +385,10 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
     # we need household attributes for the imputation stage
 
     non_recoverable = children[children["ordinal_person_age"].isin(DEFAULT_OPCODES.values())]["id_household"].unique()
-    # the way we treat children now is based on their sex and age; we must know both to be able to build a model for prediction: 1 child age, 1 child sex, 2 child age, 2 child sex etc. We need all ages of children to actually order them
+    # the way we treat children now is based on their sex and age; we must
+    # know both to be able to build a model for prediction: 1 child age, 1
+    # child sex, 2 child age, 2 child sex etc. We need all ages of children to
+    # actually order them
     adults = adults[~adults["id_household"].isin(non_recoverable)]
     children = children[~children["id_household"].isin(non_recoverable)]
     households = households[~households["id_household"].isin(non_recoverable)]
@@ -394,17 +405,21 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
 
     _e_list = ["income_person_pay", "hours_person_employment", "hours_person_overtime"]
     _se_list = ["hours_person_self_employment", "income_person_self_employment"]
-    # in this survey a person is either employed, or self-employed, or neither (jobless); it can't be both employed *and* self-employed at the same time
+    # in this survey a person is either employed, or self-employed, or neither
+    # (jobless); it can't be both employed *and* self-employed at the same
+    # time
 
     liars = adults[adults[_e_list].isin(DEFAULT_OPCODES.values()).all(axis=1) &
                    adults[_se_list].isin(DEFAULT_OPCODES.values()).all(axis=1) &
                    adults["income_person_second_job"].gt(0)]["id_household"]
-    # TODO these people claim they have a second job, but no information about the first one is provided; we remove them for now
+    # TODO these people claim they have a second job, but no information about
+    # the first one is provided; we remove them for now
     adults = adults[~adults["id_household"].isin(liars)]
     children = children[~children["id_household"].isin(liars)]
     households = households[~households["id_household"].isin(liars)]
 
-    crooked_records = adults[adults.drop(columns=["multilabel_person_benefit_income_source"]).isna().any(axis=1)]["id_person"]
+    crooked_records = adults[adults.drop(
+        columns=["multilabel_person_benefit_income_source"]).isna().any(axis=1)]["id_person"]
     # they all are identical in terms of missing fields
 
     adults.loc[(~adults["id_person"].isin(crooked_records)) &
@@ -422,10 +437,10 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
     targets.remove("multilabel_person_benefit_income_source")
 
     def split_mlb(df_):
-            s = df_['multilabel_person_benefit_income_source'].explode()
-            s = pd.crosstab(s.index, s).astype("bool[pyarrow]")
-            s.columns = [f"mlb_{income_source}" for income_source in s.columns]
-            return df_.join(s).drop(columns='multilabel_person_benefit_income_source')
+        s = df_['multilabel_person_benefit_income_source'].explode()
+        s = pd.crosstab(s.index, s).astype("bool[pyarrow]")
+        s.columns = [f"mlb_{income_source}" for income_source in s.columns]
+        return df_.join(s).drop(columns='multilabel_person_benefit_income_source')
 
     adults = split_mlb(adults)
     # being unemployed doesn't automatically entitle you to any benefits
@@ -442,23 +457,29 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
     adults.loc[fact_self_employed, _e_list] = 0
     adults.loc[fact_self_employed, "indicator_person_is_employed_self_employed"] = 2
     adults.loc[fact_self_employed & adults["category_person_job_status"].eq(2), "category_person_job_status"] = 1
-    # make the data more consistent by correcting contradicting fields; we also pad with structural zeros where appropriate
+    # make the data more consistent by correcting contradicting fields; we
+    # also pad with structural zeros where appropriate
 
     adults.loc[fact_employed, _e_list] = adults[_e_list].replace(DEFAULT_OPCODES.values(), pd.NA)
     adults.loc[fact_self_employed, _se_list] = adults[_se_list].replace(DEFAULT_OPCODES.values(), pd.NA)
-    # here we know for sure that person is employed or self-employed. for such records we can completely remove OPCODEs from the corresponding part of the table.
+    # here we know for sure that person is employed or self-employed. for such records we can completely remove OPCODEs
+    # from the corresponding part of the table.
     # https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html
     # TODO test performance
 
     base_mask = ~processed
 
-    _m = base_mask & adults["indicator_person_is_employed_self_employed"].eq(1) & adults["category_person_job_status"].eq(2)
+    _m = base_mask & adults["indicator_person_is_employed_self_employed"].eq(
+        1) & adults["category_person_job_status"].eq(2)
     processed |= _m
     adults.loc[_m, _se_list] = 0
     adults.loc[_m, _e_list] = adults[_e_list].replace(DEFAULT_OPCODES.values(), pd.NA)
-    # stated as employed; for all people with valid combinations of indicator/job status we pad corresponding self-employment counterparts with structural zeroes
+    # stated as employed; for all people with valid combinations of
+    # indicator/job status we pad corresponding self-employment counterparts
+    # with structural zeroes
 
-    _m = base_mask & adults["indicator_person_is_employed_self_employed"].eq(2) & adults["category_person_job_status"].eq(1)
+    _m = base_mask & adults["indicator_person_is_employed_self_employed"].eq(
+        2) & adults["category_person_job_status"].eq(1)
     processed |= _m
     adults.loc[_m, _e_list] = 0
     adults.loc[_m, _se_list] = adults[_se_list].replace(DEFAULT_OPCODES.values(), pd.NA)
@@ -466,42 +487,54 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
 
     # this block should leave us with structural zeroes and NA
 
-    jobless = (~processed & adults[_se_list + _e_list + ["indicator_person_is_employed_self_employed"]].isin([-8, -7]).all(axis=1) &
-               adults[["indicator_person_did_paid_work", "indicator_person_has_job_no_work"]].isin([2, 3]).all(axis=1) &
-               (~adults["category_person_job_status"].isin([1, 2])))
+    jobless = (
+        ~processed
+        & adults[_se_list + _e_list + ["indicator_person_is_employed_self_employed"]].isin([-8, -7]).all(axis=1)
+        & adults[["indicator_person_did_paid_work", "indicator_person_has_job_no_work"]].isin([2, 3]).all(axis=1)
+        & (~adults["category_person_job_status"].isin([1, 2]))
+    )
     adults.loc[jobless, _se_list + _e_list] = 0
 
     processed |= jobless
     # no indicators of any kind of job whatsoever
 
-    shy = ~processed & adults[_se_list].isin([-1, -2]).any(axis=1) & adults["indicator_person_is_employed_self_employed"].eq(2)
+    shy = ~processed & adults[_se_list].isin(
+        [-1, -2]).any(axis=1) & adults["indicator_person_is_employed_self_employed"].eq(2)
     adults.loc[shy, _se_list] = adults[_se_list].replace(DEFAULT_OPCODES.values(), pd.NA)
     adults.loc[shy, _e_list] = 0
     adults.loc[shy & adults["category_person_job_status"].eq(2), "category_person_job_status"] = 1
     processed |= shy
-    # where se contains -1 or -2 and indicator_person_is_employed_self_employed == 2 and category_person_job_status == 2 set category_person_job_status 1
+    # where se contains -1 or -2 and
+    # indicator_person_is_employed_self_employed == 2 and
+    # category_person_job_status == 2 set category_person_job_status 1
 
-    shy = ~processed & adults[_e_list].isin([-1, -2]).any(axis=1) & adults["indicator_person_is_employed_self_employed"].eq(1)
+    shy = ~processed & adults[_e_list].isin(
+        [-1, -2]).any(axis=1) & adults["indicator_person_is_employed_self_employed"].eq(1)
     adults.loc[shy, _e_list] = adults[_e_list].replace(DEFAULT_OPCODES.values(), pd.NA)
     adults.loc[shy, _se_list] = 0
     adults.loc[shy & adults["category_person_job_status"].eq(1), "category_person_job_status"] = 2
     processed |= shy
     # at this stage all options stemming from _e_list and _se_list have been exhausted
 
-    # this stems from the data analysis. codes -1 and -2 usually mean proxy or something else like this, where people don't want or can't answer this question clearly. this, however, serves as an indicator they are self-/employed. we simply make the records more consistent; they are self-contradicting otherwise
+    # this stems from the data analysis. codes -1 and -2 usually mean proxy or
+    # something else like this, where people don't want or can't answer this
+    # question clearly. this, however, serves as an indicator they are
+    # self-/employed. we simply make the records more consistent; they are
+    # self-contradicting otherwise
 
     adults = adults.replace([-9, -8, -7], pd.NA)
-    processed |= adults[["indicator_person_is_employed_self_employed", "indicator_person_did_paid_work", "indicator_person_has_job_no_work", "category_person_job_status"]].isna().all(axis=1)
+    processed |= adults[["indicator_person_is_employed_self_employed", "indicator_person_did_paid_work",
+                         "indicator_person_has_job_no_work", "category_person_job_status"]].isna().all(axis=1)
     # just records with no information about them
 
-    leftovers = (adults[["indicator_person_is_employed_self_employed", "indicator_person_did_paid_work", "indicator_person_has_job_no_work"]].isna().all(axis=1) &
-                 adults["category_person_job_status"].eq(1))
+    leftovers = (adults[["indicator_person_is_employed_self_employed", "indicator_person_did_paid_work",
+                 "indicator_person_has_job_no_work"]].isna().all(axis=1) & adults["category_person_job_status"].eq(1))
     processed |= leftovers
     adults.loc[leftovers, _e_list] = 0
     adults.loc[leftovers, "indicator_person_is_employed_self_employed"] = 2
 
-    leftovers = (adults[["indicator_person_is_employed_self_employed", "indicator_person_did_paid_work", "indicator_person_has_job_no_work"]].isna().all(axis=1) &
-                 adults["category_person_job_status"].eq(2))
+    leftovers = (adults[["indicator_person_is_employed_self_employed", "indicator_person_did_paid_work",
+                 "indicator_person_has_job_no_work"]].isna().all(axis=1) & adults["category_person_job_status"].eq(2))
     processed |= leftovers
     adults.loc[leftovers, _se_list] = 0
     adults.loc[leftovers, "indicator_person_is_employed_self_employed"] = 1
@@ -509,23 +542,32 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
 
     _mask = ~processed & adults["category_person_job_status"].gt(2)
     adults.loc[_mask, "indicator_person_is_employed_self_employed"] = pd.NA
-    # this leaves us with little to no information about employment/self-employment in particular; we just remove any non-na fields
+    # this leaves us with little to no information about
+    # employment/self-employment in particular; we just remove any non-na
+    # fields
     processed |= _mask
 
-    _mask = ~processed & adults["indicator_person_is_employed_self_employed"].isna() & adults["category_person_job_status"].eq(-2)
+    _mask = ~processed & adults["indicator_person_is_employed_self_employed"].isna(
+    ) & adults["category_person_job_status"].eq(-2)
     adults.loc[_mask, "category_person_job_status"] = pd.NA
     processed |= _mask
 
-    leftovers2 = ~processed & adults["category_person_job_status"].isin([1, 2]) & adults[["indicator_person_did_paid_work", "indicator_person_has_job_no_work"]].isin([2, 3]).all(axis=1)
+    leftovers2 = (
+        ~processed
+        & adults["category_person_job_status"].isin([1, 2])
+        & adults[["indicator_person_did_paid_work", "indicator_person_has_job_no_work"]].isin([2, 3]).all(axis=1)
+    )
     adults.loc[leftovers2, ["indicator_person_is_employed_self_employed", "category_person_job_status"]] = pd.NA
     processed |= leftovers2
     # when work indicators are 2, 3 we can't rely on job status so we pad it
 
     # now category_person_job_status is 1 and 2 only, we just fill in indicator_person_is_employed_self_employed
-    adults.loc[~processed & adults["category_person_job_status"].eq(1), "indicator_person_is_employed_self_employed"] = 2
+    adults.loc[~processed & adults["category_person_job_status"].eq(
+        1), "indicator_person_is_employed_self_employed"] = 2
     adults.loc[~processed & adults["category_person_job_status"].eq(1), _e_list] = 0
 
-    adults.loc[~processed & adults["category_person_job_status"].eq(2), "indicator_person_is_employed_self_employed"] = 1
+    adults.loc[~processed & adults["category_person_job_status"].eq(
+        2), "indicator_person_is_employed_self_employed"] = 1
     adults.loc[~processed & adults["category_person_job_status"].eq(2), _se_list] = 0
 
     adults = adults.replace(DEFAULT_OPCODES.values(), pd.NA)
@@ -543,41 +585,62 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
             return _x
         return True if _x == 2 else False
 
-    adults["indicator_person_is_employed"] = adults["indicator_person_is_employed_self_employed"].map(is_employed).astype("bool[pyarrow]")
-    adults["indicator_person_is_self_employed"] = adults["indicator_person_is_employed_self_employed"].map(is_self_employed).astype("bool[pyarrow]")
+    adults["indicator_person_is_employed"] = adults["indicator_person_is_employed_self_employed"].map(
+        is_employed).astype("bool[pyarrow]")
+    adults["indicator_person_is_self_employed"] = adults["indicator_person_is_employed_self_employed"].map(
+        is_self_employed).astype("bool[pyarrow]")
 
     # TODO investigate all and skipna
     _valid = ~adults[_se_list + _e_list].isna().any(axis=1)
-    adults.loc[_valid & adults[_se_list + _e_list].eq(0).all(axis=1), ["indicator_person_is_employed", "indicator_person_is_self_employed"]] = False
+    adults.loc[_valid & adults[_se_list + _e_list].eq(0).all(axis=1),
+               ["indicator_person_is_employed",
+                "indicator_person_is_self_employed"]] = False
 
     adults = adults.drop(columns=["indicator_person_is_employed_self_employed", "mlb_0"])
 
-    adults.loc[((adults["indicator_person_is_employed"].isna() & adults["indicator_person_is_self_employed"].isna()) | (adults["indicator_person_is_employed"] | adults["indicator_person_is_self_employed"])) & adults["category_person_job_sic"].eq(0), "category_person_job_sic"] = pd.NA
+    adults.loc[
+        (
+            (adults["indicator_person_is_employed"].isna() & adults["indicator_person_is_self_employed"].isna())
+            | (adults["indicator_person_is_employed"] | adults["indicator_person_is_self_employed"])
+        )
+        & adults["category_person_job_sic"].eq(0),
+        "category_person_job_sic",
+    ] = pd.NA
     # these are spurious records, code zero is sensible for people without a job only
 
     adults.loc[adults["category_person_job_sic"].eq(0), "category_person_job_nssec"] = 0
 
     assert (adults.nunique() > 1).all()
-    # make sure there is no degenerate distributions; when there is only one value there is no need to do imputation, you just pad empty fields with the same value
+    # make sure there is no degenerate distributions; when there is only one
+    # value there is no need to do imputation, you just pad empty fields with
+    # the same value
 
-    adults = adults.replace([None, np.nan], pd.NA) # do only once at the end
+    adults = adults.replace([None, np.nan], pd.NA)  # do only once at the end
     # TODO explore behaviour of this bit: when calculating rates this bit doesn't replace nans with pd.NA
 
     adults["category_household_type"] = pd.NA
 
     valid_singles = adults[(adults["total_individuals"] - adults["total_children"]).eq(1)]["id_household"]
-    adults.loc[adults["id_household"].isin(valid_singles), "category_household_type"] = adults[adults["id_household"].isin(valid_singles)]["total_children"].map(lambda x: f"a{x}")
+    adults.loc[adults["id_household"].isin(valid_singles), "category_household_type"] = adults[
+        adults["id_household"].isin(valid_singles)
+    ]["total_children"].map(lambda x: f"a{x}")
     assert adults[adults["id_household"].isin(valid_singles)]["id_partner"].isna().all()
 
-    one_couple = adults[adults["id_person"].isin(adults["id_partner"])].groupby("id_household").size().to_frame(name="people_in_couples").reset_index()
+    one_couple = adults[adults["id_person"].isin(adults["id_partner"])].groupby(
+        "id_household").size().to_frame(name="people_in_couples").reset_index()
     one_couple = one_couple[one_couple["people_in_couples"].eq(2)]["id_household"].unique()
 
-    valid_couples = adults["id_household"].isin(one_couple) & (adults["total_individuals"] - adults["total_children"]).eq(2)
-    adults.loc[valid_couples, "category_household_type"] = adults[valid_couples]["total_children"].map(lambda x: f"c{x}")
+    valid_couples = adults["id_household"].isin(one_couple) & (
+        adults["total_individuals"] - adults["total_children"]).eq(2)
+    adults.loc[valid_couples, "category_household_type"] = adults[valid_couples]["total_children"].map(
+        lambda x: f"c{x}")
     assert not adults[valid_couples]["id_partner"].isna().any()
 
-    multiple_adults = adults[adults["category_household_type"].isna() & adults["total_children"].eq(0)]["id_household"].unique()
-    adults.loc[adults["id_household"].isin(multiple_adults), "category_household_type"] = adults[adults["id_household"].isin(multiple_adults)]["total_individuals"].map(lambda x: f"m{x}")
+    multiple_adults = adults[adults["category_household_type"].isna(
+    ) & adults["total_children"].eq(0)]["id_household"].unique()
+    adults.loc[adults["id_household"].isin(multiple_adults), "category_household_type"] = adults[
+        adults["id_household"].isin(multiple_adults)
+    ]["total_individuals"].map(lambda x: f"m{x}")
 
     adults.loc[adults["category_household_type"].isna(), "category_household_type"] = "mf"
 
@@ -588,30 +651,69 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
     adults["minutes_person_employment"] = adults["minutes_person_employment"].astype("float[pyarrow]")
 
     _mask = ~adults["hours_person_employment"].isna()
-    adults.loc[_mask, "fp"] = adults[_mask]["hours_person_employment"].mul(100).round().astype(float).div(100).mod(1).mul(100).astype(int)
+    adults.loc[_mask, "fp"] = adults[_mask]["hours_person_employment"].mul(
+        100).round().astype(float).div(100).mod(1).mul(100).astype(int)
     adults["fp"] = adults["fp"].fillna(0)
 
-    adults.loc[adults["fp"].eq(0) | adults["fp"].eq(50) | adults["fp"].eq(60) | adults["fp"].gt(65), "minutes_person_employment"] = adults["hours_person_employment"] * 60
-    adults.loc[adults["fp"].eq(45) | adults["fp"].eq(44), "minutes_person_employment"] = adults[adults["fp"].eq(45) | adults["fp"].eq(44)]["hours_person_employment"].astype(int) * 60 + 45 # this one supposed to round down; dirty trick to avoid dealing with empty values
-    adults.loc[adults["fp"].eq(15) | adults["fp"].eq(14) | adults["fp"].eq(25) | adults["fp"].eq(23), "minutes_person_employment"] = adults[adults["fp"].eq(15) | adults["fp"].eq(14) | adults["fp"].eq(25) | adults["fp"].eq(23)]["hours_person_employment"].astype(int) * 60 + 15 # see comment above
-    adults.loc[adults["fp"].eq(5) , "minutes_person_employment"] = adults[adults["fp"].eq(5)]["hours_person_employment"].astype(int) * 60 + 5
-    adults.loc[adults["fp"].eq(32) | adults["fp"].eq(19) | adults["fp"].eq(20) , "minutes_person_employment"] = adults[adults["fp"].eq(32) | adults["fp"].eq(19) | adults["fp"].eq(20)]["hours_person_employment"].astype(int) * 60 + 20
-    adults.loc[adults["fp"].eq(30) | adults["fp"].eq(29), "minutes_person_employment"] = adults[adults["fp"].eq(30) | adults["fp"].eq(29)]["hours_person_employment"].astype(int) * 60 + 30
-    adults.loc[adults["fp"].eq(39) | adults["fp"].eq(65), "minutes_person_employment"] = adults[adults["fp"].eq(39)]["hours_person_employment"].astype(int) * 60 + 40
+    adults.loc[adults["fp"].eq(0) | adults["fp"].eq(50) | adults["fp"].eq(60) | adults["fp"].gt(
+        65), "minutes_person_employment"] = adults["hours_person_employment"] * 60
+    adults.loc[adults["fp"].eq(45) | adults["fp"].eq(44), "minutes_person_employment"] = (
+        adults[
+            adults["fp"].eq(45)
+            | adults["fp"].eq(
+                # this one supposed to round down; dirty trick to avoid dealing with empty values
+                44
+            )
+        ]["hours_person_employment"].astype(int)
+        * 60
+        + 45
+    )
+    adults.loc[
+        adults["fp"].eq(15) | adults["fp"].eq(14) | adults["fp"].eq(25) | adults["fp"].eq(23),
+        "minutes_person_employment",
+    ] = (
+        adults[
+            adults["fp"].eq(
+                # see comment above
+                15
+            )
+            | adults["fp"].eq(14)
+            | adults["fp"].eq(25)
+            | adults["fp"].eq(23)
+        ]["hours_person_employment"].astype(int)
+        * 60
+        + 15
+    )
+    adults.loc[adults["fp"].eq(5), "minutes_person_employment"] = (
+        adults[adults["fp"].eq(5)]["hours_person_employment"].astype(int) * 60 + 5
+    )
+    adults.loc[adults["fp"].eq(32) | adults["fp"].eq(19) | adults["fp"].eq(20), "minutes_person_employment"] = (
+        adults[adults["fp"].eq(32) | adults["fp"].eq(19) | adults["fp"].eq(20)]["hours_person_employment"].astype(int)
+        * 60
+        + 20
+    )
+    adults.loc[adults["fp"].eq(30) | adults["fp"].eq(29), "minutes_person_employment"] = adults[adults["fp"].eq(
+        30) | adults["fp"].eq(29)]["hours_person_employment"].astype(int) * 60 + 30
+    adults.loc[adults["fp"].eq(39) | adults["fp"].eq(65), "minutes_person_employment"] = adults[adults["fp"].eq(
+        39)]["hours_person_employment"].astype(int) * 60 + 40
 
     adults = adults.drop(columns=["fp"]).astype({"minutes_person_employment": "int16[pyarrow]"})
 
     # NOTE in wave 1 hours_person_overtime & hours_person_self_employment is all round hours, no need to do anything
 
-    rate = (adults["income_person_pay"] / (13 * (adults["hours_person_employment"] + adults["hours_person_overtime"]) / 4)).astype(float).astype("float[pyarrow]")
+    rate = (adults["income_person_pay"] / (13 * (adults["hours_person_employment"] +
+            adults["hours_person_overtime"]) / 4)).astype(float).astype("float[pyarrow]")
 
     adults.loc[rate < 2.5, "income_person_pay"] = pd.NA
     adults.loc[rate < 2.5, "minutes_person_employment"] = pd.NA
     adults = adults.drop(columns=["hours_person_employment"])
     # a fix for records that show absurdly low hourly rate
-    # TODO is there a better way to do this? this rate depends on the year of the survey, age and probably some other aspects; overtime adds even more complexity
+    # TODO is there a better way to do this? this rate depends on the year of
+    # the survey, age and probably some other aspects; overtime adds even more
+    # complexity
 
-    incomplete_qualification = adults[[f"indicator_person_vocational_qualification_{i}" for i in ([j for j in range(1, 16)] + [96])]].isna().any(axis=1)
+    incomplete_qualification = adults[[f"indicator_person_vocational_qualification_{i}" for i in (
+        [j for j in range(1, 16)] + [96])]].isna().any(axis=1)
     # at this stage we deal with complete vocational qualification records separately
     # such records are full of NA only
 
@@ -621,12 +723,16 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
     #  - *all* qualifications are true which is highly unlikely; we pad everything that's not 96 with False
     #  - some of them are true, we give those records the benefit of the doubt and pad only 96 with False
     adults.loc[~incomplete_qualification &
-               adults[[f"indicator_person_vocational_qualification_{i}" for i in [j for j in range(1, 16)] + [96]]].all(axis=1),
-    [f"indicator_person_vocational_qualification_{i}" for i in [j for j in range(1, 16)]]] = False
+               adults[[f"indicator_person_vocational_qualification_{i}" for i in [
+                   j for j in range(1, 16)] + [96]]].all(axis=1),
+               [f"indicator_person_vocational_qualification_{i}" for i in [j for j in range(1, 16)]]] = False
 
-    adults.loc[~incomplete_qualification &
-                   adults[[f"indicator_person_vocational_qualification_{i}" for i in [j for j in range(1, 16)]]].any(axis=1) &
-                   adults["indicator_person_vocational_qualification_96"], "indicator_person_vocational_qualification_96"] = False
+    adults.loc[
+        ~incomplete_qualification
+        & adults[[f"indicator_person_vocational_qualification_{i}" for i in [j for j in range(1, 16)]]].any(axis=1)
+        & adults["indicator_person_vocational_qualification_96"],
+        "indicator_person_vocational_qualification_96",
+    ] = False
 
     # At this stage vq 96 doesn't play any role (it's False when any vq is true, and True when all of them are false)
     adults = adults.drop(columns=["indicator_person_vocational_qualification_96"], errors="ignore")
@@ -647,15 +753,16 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
                ~adults["indicator_person_is_self_employed"], "income_person_second_job"] = 0
     # Padding with structural zeroes to make sure people with no main job don't have a second one
 
-    adults["indicator_household_has_central_heating"] = adults["indicator_household_has_central_heating"].map({1: True, 2: False}).astype("bool[pyarrow]")
+    adults["indicator_household_has_central_heating"] = adults["indicator_household_has_central_heating"].map(
+        {1: True, 2: False}).astype("bool[pyarrow]")
 
     adults = scale_sample(adults, "weight_household")
 
     _p = path_validation(_path).expanduser()
 
     adults.to_parquet(_p / "adults_non_imputed_middle_fidelity.parquet",
-                        index=False,
-                        )
+                      index=False,
+                      )
 
     children = children.replace(DEFAULT_OPCODES.values(), pd.NA)
     children["indicator_person_sex"] = children["indicator_person_sex"].map({1: True, 2: False}).astype("bool[pyarrow]")
@@ -665,5 +772,5 @@ def preprocess_usoc_data(_path="~/Work/data/", skip_conversion=True):
 
     households = households.replace(DEFAULT_OPCODES.values(), pd.NA)
     households.to_parquet(_p / "households_non_imputed_middle_fidelity.parquet",
-                        index=False,
-                        )
+                          index=False,
+                          )

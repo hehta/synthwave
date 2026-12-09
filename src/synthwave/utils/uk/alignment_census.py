@@ -27,8 +27,10 @@ BOOL_MAP = {1: True, 2: False}
 # NOTE try not to alter USoc variables, they are used in labsim
 # NOTE pensionable age is 65+
 
-# TODO at this stage we need to follow the definition of family https://www.nisra.gov.uk/sites/nisra.gov.uk/files/publications/2011-census-definitions-and-output-classifications.pdf
+# TODO at this stage we need to follow the definition of family
+# https://www.nisra.gov.uk/sites/nisra.gov.uk/files/publications/2011-census-definitions-and-output-classifications.pdf
 #  we only consider cases of 1 family per household
+
 
 class Harmonizer:
     @staticmethod
@@ -39,7 +41,8 @@ class Harmonizer:
     @staticmethod
     def _prune(_df: pd.DataFrame) -> pd.DataFrame:
         _df = _df[NAME_MAP.keys()]
-        _df = _df.replace({"region": REGION_MAP}).rename(columns={_k: _v for _k, _v in NAME_MAP.items() if _v is not None})
+        _df = _df.replace({"region": REGION_MAP}).rename(
+            columns={_k: _v for _k, _v in NAME_MAP.items() if _v is not None})
 
         _df["indicator_person_sex"] = _df["indicator_person_sex"].replace(BOOL_MAP).astype("bool[pyarrow]")
 
@@ -52,37 +55,65 @@ class Harmonizer:
     def get_ew(_df: pd.DataFrame) -> pd.DataFrame:
         # ENGLAND & WALES
 
-        _df = Harmonizer._prune(_df).replace({'category_person_ethnic_group': {14: 15, 15: 14, 18: 97},
-                                              # map to ethn_dv; some categories are not the same
-                                              "ordinal_highest_qualification": {-9: 1, 10: 1, 11: 2, 12: 2, 13: 3, 14: 3, 16: 3, 15: 4},
-                                              "category_nssec": {3: 3.1, 4: 3.2, 5: 3.3, 6: 3.4,
-                                                                 7: 4.1, 8: 4.2, 9: 4.3, 10: 4.4,
-                                                                 11: 5,
-                                                                 12: 6,
-                                                                 13: 7.1, 14: 7.2, 15: 7.3, 16: 7.4,
-                                                                 17: 8.1, 18: 8.2,
-                                                                 19: 9.1, 20: 9.2,
-                                                                 21: 10,
-                                                                 22: 11.1, 23: 11.2,
-                                                                 24: 12.1, 25: 12.2, 26: 12.3, 27: 12.4, 28: 12.5, 29: 12.6, 30: 12.7,
-                                                                 31: 13.1, 32: 13.2, 33: 13.3, 34: 13.4, 35: 13.5,
-                                                                 36: 14.1, 37: 14.2,
-                                                                 38: 15,
-                                                                 39: 16,
-                                                                 40: 17
-                                                                 },
-                                              })
-
+        _df = Harmonizer._prune(_df).replace(
+            {
+                'category_person_ethnic_group': {14: 15, 15: 14, 18: 97},
+                # map to ethn_dv; some categories are not the same
+                "ordinal_highest_qualification": {-9: 1, 10: 1, 11: 2, 12: 2, 13: 3, 14: 3, 16: 3, 15: 4},
+                "category_nssec": {
+                    3: 3.1,
+                    4: 3.2,
+                    5: 3.3,
+                    6: 3.4,
+                    7: 4.1,
+                    8: 4.2,
+                    9: 4.3,
+                    10: 4.4,
+                    11: 5,
+                    12: 6,
+                    13: 7.1,
+                    14: 7.2,
+                    15: 7.3,
+                    16: 7.4,
+                    17: 8.1,
+                    18: 8.2,
+                    19: 9.1,
+                    20: 9.2,
+                    21: 10,
+                    22: 11.1,
+                    23: 11.2,
+                    24: 12.1,
+                    25: 12.2,
+                    26: 12.3,
+                    27: 12.4,
+                    28: 12.5,
+                    29: 12.6,
+                    30: 12.7,
+                    31: 13.1,
+                    32: 13.2,
+                    33: 13.3,
+                    34: 13.4,
+                    35: 13.5,
+                    36: 14.1,
+                    37: 14.2,
+                    38: 15,
+                    39: 16,
+                    40: 17,
+                },
+            }
+        )
 
         _df = _df[_df["category_person_ethnic_group"].ne(3)]
         # Unfortunately, we have to remove the whole category; there is no data about such people in Wave 1
         # this is a very small group, and we assume in every household people belong to the same group
 
         _df = _df[_df["category_household_type"].ne(3)]
-        # by doing so we exclude all people from said households, regardless of their actual attributes. their number is very small; the data is difficult to process too.
+        # by doing so we exclude all people from said households, regardless of
+        # their actual attributes. their number is very small; the data is
+        # difficult to process too.
 
         # stick to households only
-        return  _df[_df["residtype"].eq(2) & _df["popbasesec"].eq(1)].drop(columns=["residtype", "popbasesec"])
+        return _df[_df["residtype"].eq(2) & _df["popbasesec"].eq(1)].drop(columns=["residtype", "popbasesec"])
         # some short term residents + students, not clear how to treat them
 
     @staticmethod
@@ -129,7 +160,8 @@ class Harmonizer:
         # this is a very small group, and we assume in every household people belong to the same group
         # stick to households only
 
-        return _df[_df["residtype"].eq(2) & _df["popbasesec"].ne(2)].drop(columns=["residtype", "popbasesec"])  # our best guess
+        # our best guess
+        return _df[_df["residtype"].eq(2) & _df["popbasesec"].ne(2)].drop(columns=["residtype", "popbasesec"])
 
     @staticmethod
     def get_ni(_df: pd.DataFrame) -> pd.DataFrame:
@@ -146,7 +178,8 @@ class Harmonizer:
                                "religionni": "religionew"
                                }).
                replace({"ethnicityew": {1: 2, 2: 9},
-                        # 1 to 2, 2 to 9; this is the best guess. following scotland the largest non-white majority will be indian
+                        # 1 to 2, 2 to 9; this is the best guess. following scotland the largest
+                        # non-white majority will be indian
                         "religionew": {1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 8, 7: 1, 8: 9},
                         "larpuk": LARPUK_MAP,
                         "ordinal_highest_qualification": {-9: 1, 10: 1, 11: 2, 12: 2, 13: 3, 14: 3, 16: 3, 15: 4}
@@ -154,16 +187,18 @@ class Harmonizer:
 
         _df = Harmonizer._prune(_df)
 
-
         _df = _df[_df["category_household_type"].ne(3)]
-        # by doing so we exclude all people from said households, regardless of their actual attributes. their number is very small; the data is difficult to process too.
+        # by doing so we exclude all people from said households, regardless of
+        # their actual attributes. their number is very small; the data is
+        # difficult to process too.
 
         # stick to households only
         return _df[_df["residtype"].eq(2) & _df["popbasesec"].eq(1)].drop(columns=["residtype", "popbasesec"])
 
 
 def map_qualification(_data):
-    if any(map(pd.isna, [_data["category_person_full_highest_qualification"]] + [_data[f"indicator_person_vocational_qualification_{i}"] for i in [j for j in range(1, 16)]])):
+    if any(map(pd.isna, [_data["category_person_full_highest_qualification"]] +
+               [_data[f"indicator_person_vocational_qualification_{i}"] for i in [j for j in range(1, 16)]])):
         return pd.NA
 
     a_levels = any([_data["indicator_person_vocational_qualification_5"],
@@ -184,32 +219,34 @@ def map_qualification(_data):
 
     if _data["category_person_full_highest_qualification"] in [12, 14]:
         # 12 and 14 are GCSE etc., which are in the same fashion dominated by A-levels and above
-        if _data["indicator_person_vocational_qualification_11"]: # 2 Other higher degree
+        if _data["indicator_person_vocational_qualification_11"]:  # 2 Other higher degree
             return 2
-        if a_levels: # A-level etc
+        if a_levels:  # A-level etc
             return 3
         return 4
 
     if _data["category_person_full_highest_qualification"] in [13, 15]:
-        if _data["indicator_person_vocational_qualification_11"]: # 2 Other higher degree
+        if _data["indicator_person_vocational_qualification_11"]:  # 2 Other higher degree
             return 2
-        if a_levels: # A-level etc
+        if a_levels:  # A-level etc
             return 3
         if _data["indicator_person_vocational_qualification_8"] or _data["indicator_person_vocational_qualification_9"]:
             return 4
         return 5
 
     if _data["category_person_full_highest_qualification"] in [96]:
-        if all([not _data[f"indicator_person_vocational_qualification_{i}"] for i in [j for j in range(1, 16)]]): # all vq w/o 96 are False;
+        # all vq w/o 96 are False;
+        if all([not _data[f"indicator_person_vocational_qualification_{i}"] for i in [j for j in range(1, 16)]]):
             return 9
-        if _data["indicator_person_vocational_qualification_11"]: # 2 Other higher degree
+        if _data["indicator_person_vocational_qualification_11"]:  # 2 Other higher degree
             return 2
-        if a_levels: # A-level etc
+        if a_levels:  # A-level etc
             return 3
         if _data["indicator_person_vocational_qualification_8"] or _data["indicator_person_vocational_qualification_9"]:
             return 4
         return 5
 # category_person_coarse_highest_qualification doesn't always follow this logic, some errors perhaps
+
 
 def get_coarse_mapping(_x):
     match _x:

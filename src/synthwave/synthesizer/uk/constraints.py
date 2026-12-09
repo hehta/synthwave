@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+from sdv.cag import SingleTableProgrammableConstraint
 
 from synthwave.synthesizer.abstract.constraints import CustomConstraint
 
@@ -21,6 +22,7 @@ TARGET_ORDER = (
 
     ("income_person_second_job", 10)
 )
+
 
 def filler(_df, _column_list, _indicator_column: pd.Series):
     # NOT USED since 2026-11-29 (see fill_structural_zeros). Kept so that code importing it still works.
@@ -74,7 +76,7 @@ def _parameter_check(_columns, _order=TARGET_ORDER):
                          f" {len(_columns)} instead")
 
     for _name, _index in _order:
-        if _name not in _columns[_index]: # this less strict comparison allows for postfixes
+        if _name not in _columns[_index]:  # this less strict comparison allows for postfixes
             raise ValueError(f"Column {_index} must be {_name} but got"
                              f" {_columns[_index]}")
 
@@ -189,11 +191,13 @@ class MetaEmployment(CustomConstraint):
         # unemployed
         reversed_data.loc[~(reversed_data[column_names[0]] |
                             reversed_data[column_names[1]]),
-        _cn[2:7] + [_cn[10]]] = 0
+                          _cn[2:7] + [_cn[10]]] = 0
 
         return reversed_data
 
 # TODO consolidate code
+
+
 class MetaEmploymentNoSecondJob(CustomConstraint):
     @staticmethod
     def is_valid(column_names, data):
@@ -233,6 +237,7 @@ class MetaEmploymentNoSecondJob(CustomConstraint):
 
         return reversed_data
 
+
 class BenefitsIncome(CustomConstraint):
     @staticmethod
     def is_valid(column_names, data):
@@ -266,9 +271,6 @@ class BenefitsIncome(CustomConstraint):
 # sdv.cag (SDV >= 1.2x) versions of the constraints above. SDV now ignores dictionary-style constraints
 # (`get_schema()` / `load_custom_constraint_classes`), so models trained with those had no constraints at all.
 
-from sdv.cag import SingleTableProgrammableConstraint
-import numpy as np
-
 _SE_STATUS, _E_STATUS = 1, 2  # category_person_job_status: 1 self-employed, 2 paid employment
 
 
@@ -301,7 +303,8 @@ def repair_job_codes(column_names, data: pd.DataFrame) -> pd.DataFrame:
     joint distribution of the codes for that kind of worker (hot-deck imputation). If the batch has
     no donor for a case the row is left as it is and reject sampling discards it, so no codes are
     invented. Rows that are already valid are not changed, except that a worker with status 3-97 (valid under
-    `validate`, which allows it as 4.5% of training workers have it) is given status 1/2. Draws use numpy's global random state, so
+    `validate`, which allows it as 4.5% of training workers have it) is given status 1/2. Draws use numpy's global
+    random state, so
     seeding numpy makes the repair reproducible.
 
     Documented in docs/employment_job_code_repair.md.
@@ -420,7 +423,10 @@ def learn_work_kind(column_names, data: pd.DataFrame) -> dict:
     se, e = data[column_names[0]].astype(bool), data[column_names[1]].astype(bool)
     kind = pd.Series(np.select([se, e], [1, 2], 0), index=data.index)
     band = _age_band(column_names, data)
-    shares = lambda k: k.value_counts(normalize=True).reindex(_KINDS, fill_value=0).to_numpy(dtype=float)
+
+    def shares(k):
+        return k.value_counts(normalize=True).reindex(_KINDS, fill_value=0).to_numpy(dtype=float)
+
     table = {None: shares(kind)}
     for b, k in kind.groupby(band):
         if b >= 0:
@@ -451,9 +457,14 @@ def assign_work_kind(column_names, data: pd.DataFrame, table: dict) -> pd.DataFr
     se_c, e_c, status_c = column_names[0], column_names[1], column_names[9]
     data = data.copy()
     status = pd.to_numeric(data[status_c], errors="coerce")
-    jitter = lambda: np.random.random(len(data)) * 0.5
-    score_se = pd.Series(data[se_c].astype(bool).to_numpy() + status.eq(_SE_STATUS).to_numpy() + jitter(), index=data.index)
-    score_e = pd.Series(data[e_c].astype(bool).to_numpy() + status.eq(_E_STATUS).to_numpy() + jitter(), index=data.index)
+
+    def jitter():
+        return np.random.random(len(data)) * 0.5
+
+    score_se = pd.Series(data[se_c].astype(bool).to_numpy() +
+                         status.eq(_SE_STATUS).to_numpy() + jitter(), index=data.index)
+    score_e = pd.Series(data[e_c].astype(bool).to_numpy() +
+                        status.eq(_E_STATUS).to_numpy() + jitter(), index=data.index)
     band = _age_band(column_names, data)
     new_se = pd.Series(False, index=data.index)
     new_e = pd.Series(False, index=data.index)

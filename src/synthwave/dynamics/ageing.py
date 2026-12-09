@@ -1,6 +1,5 @@
 from numpy import uint16, ceil, linspace
 from pandas import DataFrame, MultiIndex
-from itertools import product
 import synthwave
 import matplotlib.pylab as plt
 import warnings
@@ -50,8 +49,8 @@ class Ageing:
 
         if self.start_year != 2011:
             warnings.warn(
-                f"Warning: current code considers only year 2011 as a"
-                f" valid starting point"
+                "Warning: current code considers only year 2011 as a"
+                " valid starting point"
             )
 
         if self.end_year <= self.start_year:

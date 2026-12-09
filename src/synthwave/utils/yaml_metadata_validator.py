@@ -1,8 +1,18 @@
 from typing import ClassVar
 
+
 class YAMLMetadataValidator:
 
-    DEFAULT_ALLOWED_LEAF_ENTRIES: ClassVar[list[str, ...]] = ["Description", "Type", "Target", "Name", "DataType", "Answer categories and codes", "Filter", "Anonymisation rule"]
+    DEFAULT_ALLOWED_LEAF_ENTRIES: ClassVar[list[str, ...]] = [
+        "Description",
+        "Type",
+        "Target",
+        "Name",
+        "DataType",
+        "Answer categories and codes",
+        "Filter",
+        "Anonymisation rule",
+    ]
     allowed_leaf_entries: ClassVar[list[str, ...]] = DEFAULT_ALLOWED_LEAF_ENTRIES
 
     DEFAULT_MINIMAL_LEAF_ENTRIES: ClassVar[set[str, ...]] = {"Description", "Type", "Answer categories and codes"}
@@ -13,7 +23,7 @@ class YAMLMetadataValidator:
 
     DEFAULT_ALLOWED_TYPES = [None, 'category', 'date', 'id', 'indicator', 'ordinal', 'weight']
     allowed_types: ClassVar[list[str | None, ...]] = DEFAULT_ALLOWED_TYPES
-    #TODO must not contain incomplete records
+    # TODO must not contain incomplete records
 
     ALLOWED_DATA_TYPES = []
 
@@ -46,7 +56,6 @@ class YAMLMetadataValidator:
 
         if 'allowed_types' in config_data:
             cls.allowed_types = config_data['allowed_types']
-
 
     @classmethod
     def reset_config(cls) -> None:

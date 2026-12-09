@@ -7,10 +7,11 @@ from collections import Counter
 import yaml
 
 from importlib.resources import files
+import logging
 DEFAULT_OPCODES = yaml.safe_load(files("synthwave.data.understanding_society").joinpath('opcodes.yaml').read_text())
 
-import logging
 logger = logging.getLogger(__name__)
+
 
 def filter_dates(raw_dates: Tuple) -> Union[float, pd.NA]:
     # intentionally disregard OPCODES
@@ -25,8 +26,9 @@ def filter_dates(raw_dates: Tuple) -> Union[float, pd.NA]:
         case 1: return _clear_dates[0]
         case _: return Counter(_clear_dates).most_common(1)[0][0]
 
+
 def replace_missing_values(_df: pd.DataFrame,
-                        _map: None | dict[str, tuple[int, int] | Iterable[tuple[int, int]]]) -> pd.DataFrame:
+                           _map: None | dict[str, tuple[int, int] | Iterable[tuple[int, int]]]) -> pd.DataFrame:
     # NOTE order is important
     if _map is None:
         return _df.replace(DEFAULT_OPCODES.values(), pd.NA)
@@ -39,6 +41,7 @@ def replace_missing_values(_df: pd.DataFrame,
                 _df[k] = _df[k].replace(m[0], m[1])
 
     return _df.replace(DEFAULT_OPCODES.values(), pd.NA)
+
 
 def process_households(_df: pd.DataFrame) -> pd.DataFrame:
     degenerate_households = _df["weight_household"] <= 0

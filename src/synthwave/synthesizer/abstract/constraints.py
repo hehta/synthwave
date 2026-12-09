@@ -1,8 +1,7 @@
-from typing import Any
-
 import pandas as pd
 from abc import ABC, abstractmethod
 # TODO make sure validators work fine with regular OR and don't actually need XOR
+
 
 class CustomConstraint(ABC):
     @staticmethod
@@ -27,9 +26,8 @@ class CustomConstraint(ABC):
     @classmethod
     def get_schema(cls, _columns) -> dict:
         return {
-                'constraint_class': cls.__name__,
-                'constraint_parameters': {
-                    'column_names': _columns,
-                }
+            'constraint_class': cls.__name__,
+            'constraint_parameters': {
+                'column_names': _columns,
             }
-
+        }

@@ -16,14 +16,14 @@ from sdv.single_table import CTGANSynthesizer
 
 
 COLUMN_NAME_MAPPING = {"indicator_sex": "Sex",
-            "indicator_is_long_term_sick": "Long-term sick",
-            "indicator_failed_household": "From failed household",
-            'ordinal_age': 'Age',
-            'ordinal_bmi_weight': 'Weight',
-            "ordinal_bmi_height": "Height",
-            "ordinal_education": "Education",
-            "ordinal_health": "Self-perceived health",
-            "ordinal_limitations_health": "Health limitations"}
+                       "indicator_is_long_term_sick": "Long-term sick",
+                       "indicator_failed_household": "From failed household",
+                       'ordinal_age': 'Age',
+                       'ordinal_bmi_weight': 'Weight',
+                       "ordinal_bmi_height": "Height",
+                       "ordinal_education": "Education",
+                       "ordinal_health": "Self-perceived health",
+                       "ordinal_limitations_health": "Health limitations"}
 
 CATEGORICAL_VALUE_MAPPING = {
     'Sex': {"True": "Male", "False": "Female"},
@@ -32,12 +32,13 @@ CATEGORICAL_VALUE_MAPPING = {
 }
 
 DEFAULT_TARGET_COLUMNS = ["Age", "Weight", "Height", "Education",
-                   "Self-perceived health", "Health limitations"]
+                          "Self-perceived health", "Health limitations"]
 
 PERCENTILE_VALUES = [.1, .2, .25, .3, .4, .5, .6, .7, .75, .8, .9]
-PERCENTILES = {f"{_v * 100:.0f}%":_v for _v in PERCENTILE_VALUES}
+PERCENTILES = {f"{_v * 100:.0f}%": _v for _v in PERCENTILE_VALUES}
 
 INTEGER_STATISTICS = ["count", "min", "max"]
+
 
 def validate_column_mappings(
         name_map: dict[str, str],
@@ -58,12 +59,13 @@ def validate_column_mappings(
             error_msg.append(f"Extra mappings: {extra}")
         raise ValueError(", ".join(error_msg))
 
+
 def get_statistics_by_category(_df: pd.DataFrame,
-                         _name_map: dict[str, str] | None = None,
-                         _key_map: dict[str, dict[str, str]] | None = None,
-                         _percentiles_dict: dict[str, float] | None = None,
-                         _integer_stats: list[str] | None = None,
-                         _targets: list[str] | None = None) -> pd.DataFrame:
+                               _name_map: dict[str, str] | None = None,
+                               _key_map: dict[str, dict[str, str]] | None = None,
+                               _percentiles_dict: dict[str, float] | None = None,
+                               _integer_stats: list[str] | None = None,
+                               _targets: list[str] | None = None) -> pd.DataFrame:
     """
     Generate statistical summary of target columns grouped by categorical
      variables.
@@ -102,17 +104,18 @@ def get_statistics_by_category(_df: pd.DataFrame,
               {(_c, _i): int for _c in _targets for _i in _percentiles_dict.keys()})
 
     return (_df.
-     rename(columns=_name_map).
-     astype({_k: str for _k in _key_map.keys()}).
-     replace({_k:_v for _k, _v in _key_map.items()}).
-     groupby(list(_key_map.keys()))[_targets + ["ordinal_urbanization"]].
-     describe(_percentiles_dict.values()).
-     astype(_types).
-     drop([(x, 'count') for x in _targets[1:]] +
-          [("Education", _i) for _i in _percentiles_dict.keys() if _i != "50%"] +
-          [('Self-perceived health', _i) for _i in _percentiles_dict.keys()] +
-          [('Health limitations', _i) for _i in _percentiles_dict.keys()],
-          axis=1).T)
+            rename(columns=_name_map).
+            astype({_k: str for _k in _key_map.keys()}).
+            replace({_k: _v for _k, _v in _key_map.items()}).
+            groupby(list(_key_map.keys()))[_targets + ["ordinal_urbanization"]].
+            describe(_percentiles_dict.values()).
+            astype(_types).
+            drop([(x, 'count') for x in _targets[1:]] +
+                 [("Education", _i) for _i in _percentiles_dict.keys() if _i != "50%"] +
+                 [('Self-perceived health', _i) for _i in _percentiles_dict.keys()] +
+                 [('Health limitations', _i) for _i in _percentiles_dict.keys()],
+                 axis=1).T)
+
 
 MAPPER = yaml.safe_load(files("synthwave.data.ehis").joinpath('wave3.yaml').read_text())
 
@@ -123,6 +126,7 @@ DEFAULT_INDICATOR_MAP = {
     1: True,
     2: False
 }
+
 
 def pre_imputation(file_path,
                    _mapper: dict | None = None,
@@ -139,37 +143,43 @@ def pre_imputation(file_path,
     df = pd.read_csv(p,
                      delimiter=";",
                      usecols=_merging_data["KEYS"] +
-                             _merging_data["TARGETS"] +
-                             _merging_data["AUX"])
+                     _merging_data["TARGETS"] +
+                     _merging_data["AUX"])
 
     _mapper = list(YAMLMetadataValidator.extract_columns(_mapper))
-    _mapper = {list(i.keys())[0]:list(i.values())[0] for i in _mapper if list(i.keys())[0] in df.columns}
+    _mapper = {list(i.keys())[0]: list(i.values())[0] for i in _mapper if list(i.keys())[0] in df.columns}
 
-    df = df.rename(columns={k:YAMLMetadataValidator.build_name(v) for k, v in _mapper.items()}).replace({-1: pd.NA, -3: pd.NA})
+    df = df.rename(columns={k: YAMLMetadataValidator.build_name(v)
+                   for k, v in _mapper.items()}).replace({-1: pd.NA, -3: pd.NA})
 
     factor_ = 1 / (min(df["weight_person"]))
 
-    df = df.assign(weight_person=lambda x: round(x.weight_person * factor_)).astype({'weight_person': 'uint32[pyarrow]'})
+    df = df.assign(weight_person=lambda x: round(x.weight_person * factor_)
+                   ).astype({'weight_person': 'uint32[pyarrow]'})
 
     df = scale_sample(df, "weight_person")
 
-    df.loc[df["category_person_job_status"].isna(),["indicator_person_full_time",
-                                                        "category_person_job_status2",
-                                                        "category_person_job_occupation",
-                                                        "category_person_job_nace"]] = pd.NA
+    df.loc[df["category_person_job_status"].isna(), ["indicator_person_full_time",
+                                                     "category_person_job_status2",
+                                                     "category_person_job_occupation",
+                                                     "category_person_job_nace"]] = pd.NA
 
-    df["indicator_person_full_time"] = df["indicator_person_full_time"].map({1: True, 2: False, -2: False}).astype("bool[pyarrow]")
+    df["indicator_person_full_time"] = df["indicator_person_full_time"].map(
+        {1: True, 2: False, -2: False}).astype("bool[pyarrow]")
     # now, only those who have job status not 10 can have a triplet of -2 codes
 
     df["indicator_person_sex"] = df["indicator_person_sex"].map(_indicator_map).astype("bool[pyarrow]")
-    df["indicator_person_lives_with_partner"] = df["indicator_person_lives_with_partner"].map(_indicator_map).astype("bool[pyarrow]")
-    df["indicator_person_long_term_sick"] = df["indicator_person_long_term_sick"].map(_indicator_map).astype("bool[pyarrow]")
+    df["indicator_person_lives_with_partner"] = df["indicator_person_lives_with_partner"].map(
+        _indicator_map).astype("bool[pyarrow]")
+    df["indicator_person_long_term_sick"] = df["indicator_person_long_term_sick"].map(
+        _indicator_map).astype("bool[pyarrow]")
 
     _to_transform = [_c for _c in df.columns if _c.startswith(("category", "ordinal")) and not _c.endswith("_age")]
 
     df[_to_transform] = df[_to_transform].astype("int16[pyarrow]")
 
     df.to_parquet(p.parents[0] / 'PL_pre_imputed.parquet')
+
 
 def filler(_df, _column_list):
     _unemployed = _df[_column_list[0]].ne(10) & ~_df[_column_list[1]]
@@ -178,11 +188,13 @@ def filler(_df, _column_list):
     _df.loc[_unemployed, _column_list[2:]] = typical_values
     return _df
 
+
 class UnemploymentConstraint(CustomConstraint):
     @staticmethod
     def is_valid(column_names, data):
         # category_person_job_status # 0
-        # no need to check if they work full time here (and only here); this has been covered by the fixed combination constraint that is introduced at least one step before.
+        # no need to check if they work full time here (and only here); this has been covered by the fixed combination
+        # constraint that is introduced at least one step before.
         # still, we keep it
         _cn = list(column_names)
         employed = data[_cn[0]].eq(10)
@@ -206,6 +218,7 @@ class UnemploymentConstraint(CustomConstraint):
         reversed_data = data.copy()
         reversed_data.loc[reversed_data[column_names[0]].ne(10), _cn[2:]] = -2
         return reversed_data
+
 
 def build_model(df, batch_size=10_000, total_epochs=5_000, cuda=False):
     model = CTGANSynthesizer(metadata_constructor(df, "ehis"),
@@ -250,6 +263,7 @@ def build_model(df, batch_size=10_000, total_epochs=5_000, cuda=False):
     model.fit(df)
     return model
 
+
 def populate_recipients(_recipients: pd.DataFrame,
                         model,
                         target_columns,
@@ -262,12 +276,46 @@ def populate_recipients(_recipients: pd.DataFrame,
 
     recipients = mutator(_recipients,
                          {"ordinal_": "uint16[pyarrow]",
-                           "indicator_": "bool[pyarrow]", "category_": "int16[pyarrow]"})
+                          "indicator_": "bool[pyarrow]", "category_": "int16[pyarrow]"})
 
-    recipients['ordinal_age_band'] = pd.cut(x=recipients['ordinal_age'],
-                                            bins=[15, 17, 19, 24, 29, 34, 39, 44, 49, 54, 59, 64, 69, 74, 79, 84, 120],
-                                            labels=['15-17', '18-19', '20-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60-64', '65-69', '70-74', '75-79', '80-84', '85+'],
-                                            include_lowest=True).map(age_map).astype("uint8[pyarrow]")
+    recipients['ordinal_age_band'] = pd.cut(
+        x=recipients['ordinal_age'],
+        bins=[
+            15,
+            17,
+            19,
+            24,
+            29,
+            34,
+            39,
+            44,
+            49,
+            54,
+            59,
+            64,
+            69,
+            74,
+            79,
+            84,
+            120],
+        labels=[
+            '15-17',
+            '18-19',
+            '20-24',
+            '25-29',
+            '30-34',
+            '35-39',
+            '40-44',
+            '45-49',
+            '50-54',
+            '55-59',
+            '60-64',
+            '65-69',
+            '70-74',
+            '75-79',
+            '80-84',
+            '85+'],
+        include_lowest=True).map(age_map).astype("uint8[pyarrow]")
     # TODO remove hardcoded values
 
     recipients["ordinal_education"] = (recipients["category_education_level"] // 100).astype("uint8[pyarrow]")
@@ -287,10 +335,15 @@ def populate_recipients(_recipients: pd.DataFrame,
 
         synthetic_donors = synthetic_donors[donor_columns + list(target_columns)]
 
-        synthetic_donors = mutator(synthetic_donors, {"ordinal_": "uint16[pyarrow]", "indicator_": "bool[pyarrow]", "category_": "int8[pyarrow]"})
+        synthetic_donors = mutator(synthetic_donors,
+                                   {"ordinal_": "uint16[pyarrow]",
+                                    "indicator_": "bool[pyarrow]",
+                                    "category_": "int8[pyarrow]"})
 
-        synthetic_donors["category_person_country_birth"] = synthetic_donors["category_person_country_birth"].map({10: True, 21: False, 22: False}).astype("bool[pyarrow]")
-        synthetic_donors["category_person_region"] = (synthetic_donors["category_person_region"] // 10).astype("uint8[pyarrow]")
+        synthetic_donors["category_person_country_birth"] = synthetic_donors["category_person_country_birth"].map(
+            {10: True, 21: False, 22: False}).astype("bool[pyarrow]")
+        synthetic_donors["category_person_region"] = (
+            synthetic_donors["category_person_region"] // 10).astype("uint8[pyarrow]")
 
         # Filter for unmatched rows only
         to_populate = recipients_local[~recipients_local['matched']].copy()
@@ -308,12 +361,13 @@ def populate_recipients(_recipients: pd.DataFrame,
         ).drop(columns=donor_columns)
 
         # Assign a random index within the available range for each row
-        to_populate['group_idx'] = to_populate["match_count"].map(lambda x: np.random.randint(0, max(1, x)) if x > 0 else 0).astype("uint16[pyarrow]")
+        to_populate['group_idx'] = to_populate["match_count"].map(
+            lambda x: np.random.randint(0, max(1, x)) if x > 0 else 0).astype("uint16[pyarrow]")
 
         # Add cumcount index to donors
         synthetic_donors['group_idx'] = synthetic_donors.groupby(donor_columns).cumcount().astype("uint16[pyarrow]")
 
-         # Merge using the random group_idx
+        # Merge using the random group_idx
         matched_in_this_round = pd.merge(
             to_populate[to_populate['match_count'] > 0],
             synthetic_donors,
@@ -327,7 +381,8 @@ def populate_recipients(_recipients: pd.DataFrame,
             result.append(matched_in_this_round)
 
             # Update matched status in local copy
-            recipients_local.loc[recipients_local['auxiliary_id_recipients'].isin(matched_in_this_round['auxiliary_id_recipients']), 'matched'] = True
+            recipients_local.loc[recipients_local['auxiliary_id_recipients'].isin(
+                matched_in_this_round['auxiliary_id_recipients']), 'matched'] = True
 
         # Handle any remaining unmatched rows
         remaining_unmatched = recipients_local[~recipients_local['matched']].drop(columns=['matched'])

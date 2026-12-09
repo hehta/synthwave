@@ -11,7 +11,7 @@ from tqdm import tqdm
 
 
 def get_optimal_features(_X, _X_train, _X_test, _y_train, _y_test, verbose=True,
-                         _min_cutoff = 0.5, _max_cutoff = 1.5):
+                         _min_cutoff=0.5, _max_cutoff=1.5):
 
     corr = spearmanr(_X).correlation
 
@@ -43,11 +43,11 @@ def get_optimal_features(_X, _X_train, _X_test, _y_train, _y_test, verbose=True,
         selected_features_names = _X.columns[selected_features]
 
         clf_sel = RandomForestClassifier(n_estimators=1024,
-                             criterion='entropy',
-                             max_depth=None,
-                             max_features=None,
-                             random_state=1,
-                             n_jobs=4)
+                                         criterion='entropy',
+                                         max_depth=None,
+                                         max_features=None,
+                                         random_state=1,
+                                         n_jobs=4)
 
         clf_sel.fit(_X_train[selected_features_names], _y_train)
 

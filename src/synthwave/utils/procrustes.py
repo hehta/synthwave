@@ -2,6 +2,7 @@ import pandas as pd
 import re
 import warnings
 
+
 class Procrustes:
     @staticmethod
     def stretch_wide_children(df_: pd.DataFrame,
@@ -28,15 +29,15 @@ class Procrustes:
     @staticmethod
     def stretch_wide_adults(df_: pd.DataFrame,
                             id_list: tuple[str, str] = ("id_household",
-                                                             "id_person")
-                                                             #"id_partner")
+                                                        "id_person")
+                            # "id_partner")
                             ) -> pd.DataFrame:
         # TODO add a check to make sure a person always has a partner
-        #_household, _person, _partner = id_list
+        # _household, _person, _partner = id_list
         _household, _person = id_list
         # hh comes first in the list
 
-        #df_["aux_id1"] = df_.groupby([_household, _person, _partner]).cumcount()
+        # df_["aux_id1"] = df_.groupby([_household, _person, _partner]).cumcount()
         df_["aux_id1"] = df_.groupby([_household, _person]).cumcount()
         # auxiliary id#1
         # because we scale the population up there are multiple records
@@ -51,7 +52,7 @@ class Procrustes:
 
         df_ = (df_.
                merge(aux_df, on=[_household, _person]).
-               #drop(columns=[_person, _partner]))
+               # drop(columns=[_person, _partner]))
                drop(columns=[_person]))
 
         _valid_columns = [e for e in df_.columns if e not in ["id_household",
@@ -67,7 +68,7 @@ class Procrustes:
         return df_.reset_index().drop(columns="aux_id1")
 
     @staticmethod
-    def stretch_long(df_: pd.DataFrame, _postfix = "a") -> pd.DataFrame:
+    def stretch_long(df_: pd.DataFrame, _postfix="a") -> pd.DataFrame:
         if _postfix not in ["a", "c"]:
             raise ValueError("Postfix must be 'a' or 'c'")
         # must contain a column `id_household` and a postfix matching the pattern `*_a[0-9]` or `*_c[0-9]`
@@ -111,6 +112,3 @@ class Procrustes:
                             df_[c_] = df_[c_].astype(dtype_)
 
         return df_
-
-
-

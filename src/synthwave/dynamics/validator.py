@@ -4,7 +4,7 @@ from numpy import dtype, isinf
 from pandas import DataFrame
 import re
 
-from synthwave.utils.constants import *
+from synthwave.utils.constants import AGE_GROUPS, SEX_LABELS
 
 
 def validate_column_names(df: DataFrame, names: list[str, ...]) -> None:

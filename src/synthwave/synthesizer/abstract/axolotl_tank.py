@@ -3,12 +3,14 @@ from typing import Tuple
 import pandas as pd
 
 # 10_000_000_000 is the limit for 1/2 adults households i.e. no more than that in total
-# thus hh ids for 1 adult type will range from 1_000_000_000_000 to 1_999_999_999_999 at most; the increment is 100 to allow some buffer for personal ids within the household itself
+# thus hh ids for 1 adult type will range from 1_000_000_000_000 to 1_999_999_999_999 at most; the increment is 100 to
+# allow some buffer for personal ids within the household itself
 # it is unlikely though we'll have any hh of such size, but it's a nice pattern to have
 # first digit is the total number of adults per hh
 # second digit is the mini batch id 0-9
 # two digits after that is the microbatch id
 # numbers are experimental
+
 
 def assign_household_id(df_: pd.DataFrame,
                         mini_batch_id_: int = None,

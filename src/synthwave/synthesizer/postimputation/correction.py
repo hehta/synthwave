@@ -4,6 +4,7 @@ from synthwave.synthesizer.uk.constraints import validate
 from synthwave.synthesizer.utils import clean_imputed_data
 import pandas as pd
 
+
 def get_patterns(_df, column_list):
     _mask = _df[column_list].isna().drop_duplicates()
     _mask = _mask[_mask.any(axis=1)]
@@ -18,7 +19,9 @@ def correct_imputed_data(_df):
 
     _df = clean_imputed_data(_df)
 
-    # TODO we leave job classification to simulated annealing and synthesis; the former does nation-wide adjustment, the latter restricts generation only to combinations that are already there.
+    # TODO we leave job classification to simulated annealing and synthesis;
+    # the former does nation-wide adjustment, the latter restricts generation
+    # only to combinations that are already there.
 
     # TODO imputation affects hourly rates, but we don't check them atm
 
@@ -42,14 +45,18 @@ def correct_imputed_data(_df):
 
     _trouble_counts = _df[_df["indicator_person_requires_correction"]][["id_person"]].value_counts().reset_index()
 
-    _people_counts = (_df[_df["id_person"].isin(_df[_df["indicator_person_requires_correction"]]["id_person"].unique())][["id_person"]].
-                      value_counts().
-                      reset_index().
-                      rename(columns={"count": "total_individuals"}).
-                      merge(_trouble_counts, on="id_person", how="inner").
-                      rename(columns={"count": "corrupted_records"}).
-                      assign(sampling_pool=lambda x: x.total_individuals - x.corrupted_records).
-                      assign(pool_ratio=lambda x: x.sampling_pool / x.corrupted_records))
+    _people_counts = (
+        _df[_df["id_person"].isin(_df[_df["indicator_person_requires_correction"]]["id_person"].unique())][
+            ["id_person"]
+        ]
+        .value_counts()
+        .reset_index()
+        .rename(columns={"count": "total_individuals"})
+        .merge(_trouble_counts, on="id_person", how="inner")
+        .rename(columns={"count": "corrupted_records"})
+        .assign(sampling_pool=lambda x: x.total_individuals - x.corrupted_records)
+        .assign(pool_ratio=lambda x: x.sampling_pool / x.corrupted_records)
+    )
 
     to_transplant = _people_counts[_people_counts["pool_ratio"].ge(0.1)]["id_person"]
 
@@ -106,7 +113,8 @@ def correct_imputed_data(_df):
     #
     #     knn.fit(_ready_to_donor)
     #
-    #     _final_donors = knn.kneighbors(preprocessor_tree.transform(_recipients.drop(columns=["id_person_new"])), return_distance=False)
+    #     _final_donors = knn.kneighbors(preprocessor_tree.transform(_recipients.drop(columns=["id_person_new"])),
+    # return_distance=False)
     #
     #     _mask = _clones["id_person_new"].isin(_recipients["id_person_new"])
     #
@@ -114,7 +122,8 @@ def correct_imputed_data(_df):
     #     # TODO make a test to ensure this works as intended
     #
     #     _clones.loc[_mask, _target_columns] = _transplants[_target_columns].values
-    #     # TODO see https://stackoverflow.com/questions/39267372/replace-rows-in-a-pandas-df-with-rows-from-another-df for inconsistent behaviour
+    #     # TODO see https://stackoverflow.com/questions/39267372/replace-rows-in-a-pandas-df-with-rows-from-another-df
+    # for inconsistent behaviour
     #     _clones.loc[_mask, "indicator_person_requires_correction"] = False
     #     return _clones
     #
@@ -125,10 +134,10 @@ def correct_imputed_data(_df):
 
     for _person in tqdm(to_transplant):
         _recipients = _df[_df["id_person"].eq(_person) &
-                             _df["indicator_person_requires_correction"]][_target_columns + ["id_person_new"]]
+                          _df["indicator_person_requires_correction"]][_target_columns + ["id_person_new"]]
 
         _donors = _df[_df["id_person"].eq(_person) &
-                         ~_df["indicator_person_requires_correction"]][_target_columns]
+                      ~_df["indicator_person_requires_correction"]][_target_columns]
 
         knn = NearestNeighbors(n_neighbors=1,
                                algorithm='ball_tree',
@@ -138,7 +147,8 @@ def correct_imputed_data(_df):
 
         knn.fit(_ready_to_donor)
 
-        _final_donors = knn.kneighbors(preprocessor_tree.transform(_recipients.drop(columns=["id_person_new"])), return_distance=False)
+        _final_donors = knn.kneighbors(preprocessor_tree.transform(
+            _recipients.drop(columns=["id_person_new"])), return_distance=False)
 
         _mask = _df["id_person_new"].isin(_recipients["id_person_new"])
 
@@ -146,9 +156,13 @@ def correct_imputed_data(_df):
         # TODO make a test to ensure this works as intended
 
         _df.loc[_mask, _target_columns] = _transplants[_target_columns].values
-        # TODO see https://stackoverflow.com/questions/39267372/replace-rows-in-a-pandas-df-with-rows-from-another-df for inconsistent behaviour
+        # TODO see
+        # https://stackoverflow.com/questions/39267372/replace-rows-in-a-pandas-df-with-rows-from-another-df
+        # for inconsistent behaviour
         _df.loc[_mask, "indicator_person_requires_correction"] = False
-    # NOTE this is a pretty crude version of what should be; it leads to excessive repetitions in the block of given variables. more variations/iterations of imputations should alleviate this
+    # NOTE this is a pretty crude version of what should be; it leads to
+    # excessive repetitions in the block of given variables. more
+    # variations/iterations of imputations should alleviate this
 
     for c_ in _df.columns:
         # this approach keeps zeroes and doesn't affect small incomes at this stage any more
@@ -168,32 +182,44 @@ def correct_imputed_data(_df):
     _df = _df[~_df["id_household"].isin(_unfixable_households)]
 
     _df = _df.drop(columns=["indicator_person_requires_correction", "id_person_new"])
-    # NOTE even though the imputation stage might introduce some (improbable) combinations of parameters that do not exist in reality we disregard them. The process of annealing will alleviate this.
+    # NOTE even though the imputation stage might introduce some (improbable)
+    # combinations of parameters that do not exist in reality we disregard
+    # them. The process of annealing will alleviate this.
 
-    _df.loc[_df["category_household_type"].isin(['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a9',]), "category_household_type"] = "a1+"
-    _df.loc[_df["category_household_type"].isin(['c3', 'c4', 'c5', 'c6', 'c7', 'c8']), "category_household_type"] = "c3+"
+    _df.loc[_df["category_household_type"].isin(
+        ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a9',]), "category_household_type"] = "a1+"
+    _df.loc[_df["category_household_type"].isin(
+        ['c3', 'c4', 'c5', 'c6', 'c7', 'c8']), "category_household_type"] = "c3+"
 
     # m2 is 1 adult and 1 pseudo-adult, no couples
-    # m3 and m4 can have one couple inside, their records must go first, make sure the ages are ordered and pass the check
+    # m3 and m4 can have one couple inside, their records must go first, make
+    # sure the ages are ordered and pass the check
 
     def mark_households_with_couples(_df: pd.DataFrame, _hh_type: str) -> pd.Series:
 
         if _hh_type not in (_types := ["m3", "m4"]):
             raise ValueError(f"Household type must be either {_types[0]} or {_types[1]}")
 
-        _no_couples_mask = _df[_df["category_household_type"].eq(_hh_type)][["id_household", "id_person", "id_partner"]].drop_duplicates().groupby(["id_household"])["id_partner"].apply(lambda x: x.isna().all()).reset_index()
+        _no_couples_mask = (
+            _df[_df["category_household_type"].eq(_hh_type)][["id_household", "id_person", "id_partner"]]
+            .drop_duplicates()
+            .groupby(["id_household"])["id_partner"]
+            .apply(lambda x: x.isna().all())
+            .reset_index()
+        )
         # this way we mark m3 households with no couples inside i.e., one adult and two pseudo-adults
         _couples = _no_couples_mask[~_no_couples_mask["id_partner"]]["id_household"]
         return _df["id_household"].isin(_couples)
-
 
     _df.loc[mark_households_with_couples(_df, "m3"), "category_household_type"] = "mc3"
     _df.loc[mark_households_with_couples(_df, "m4"), "category_household_type"] = "mc4"
 
     # mf is mix and match
     # total_individuals == 3, total_children == 1 # that is 1 adult and 1 pseudo-adult, otherwise that would be a couple
-    # total_individuals == 4, total_children == 1 # can be a couple inside + 1 pseudo-adult; or 1 adult and two pseudo-adults; needs a split
+    # total_individuals == 4, total_children == 1 # can be a couple inside + 1 pseudo-adult; or 1 adult and two
+    # pseudo-adults; needs a split
     # TODO do the same for mf
 
-    #_test = adults[adults["category_household_type"].isin(["mf"]) & adults["total_adults"].eq(2) & adults["total_children"].eq(1)].copy()
+    # _test = adults[adults["category_household_type"].isin(["mf"]) & adults["total_adults"].eq(2) &
+    # adults["total_children"].eq(1)].copy()
     return _df

@@ -12,6 +12,7 @@ from synthwave.utils.general import path_validation
 
 # no country link, no particular dataset link, universal methods
 
+
 class Synthesizer(ABC):
     def __init__(self, seed: int = 1337, deterministic: bool = True):
         self._rng: Final = random.Random()
