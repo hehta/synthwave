@@ -56,3 +56,13 @@ namespaces = true
 
 [tool.setuptools.package-data]
 "*" = ["*.yaml", "*.yml", "*.R", "*.md"]
+
+[tool.check-manifest]
+# tracked files that are deliberately not shipped in the sdist
+ignore = [
+    "tox.ini",
+    "tests/**",
+    ".editorconfig",
+    "sonar-project.properties",
+    "*.ipynb",
+]
