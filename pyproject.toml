@@ -65,4 +65,6 @@ ignore = [
     ".editorconfig",
     "sonar-project.properties",
     "*.ipynb",
+    "flatten_for_cleaning.py",
+    "fix_nof_parent.py",
 ]
