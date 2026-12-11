@@ -1,11 +1,10 @@
 """
 Behaviour tests for the Syntets training pipeline (restructure_data, attach_constraints, fit).
 
-Uses a small real subset of adults_corrected.csv (a few households per type) and 1 training epoch.
-Skipped when the data is not available. Run with:
+Uses a few households per type of the adults_data fixture (conftest.py: fake data by default, or
+SYNTH_ADULTS_CSV) and 1 training epoch. Run with:
     python -m pytest tests/test_training.py -q
 """
-import os
 import warnings
 
 import pandas as pd
@@ -16,7 +15,6 @@ from synthwave.synthesizer import sdv_compat
 warnings.filterwarnings("ignore")
 pd.set_option("future.no_silent_downcasting", True)
 
-ADULTS_CSV = "/storage/rfield/synthwave/6jan26/adults_corrected.csv"
 HOUSEHOLDS_PER_TYPE = 40
 N_SAMPLE = 300
 
@@ -29,12 +27,10 @@ EMPLOYMENT_COLUMNS = ["indicator_person_is_self_employed", "indicator_person_is_
                       "category_person_job_nssec", "category_person_job_sic", "category_person_job_status",
                       "income_person_second_job"]
 
-pytestmark = pytest.mark.skipif(not os.path.exists(ADULTS_CSV), reason="training data not available")
-
 
 @pytest.fixture(scope="module")
-def adults_subset():
-    adults = pd.read_csv(ADULTS_CSV, dtype_backend="pyarrow", engine="pyarrow")
+def adults_subset(adults_data):
+    adults = adults_data
     keep = (adults[["category_household_type", "id_household"]].drop_duplicates()
             .groupby("category_household_type").head(HOUSEHOLDS_PER_TYPE)["id_household"])
     return adults[adults["id_household"].isin(keep)].reset_index(drop=True)

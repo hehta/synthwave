@@ -13,7 +13,8 @@ from tqdm import tqdm
 def get_optimal_features(_X, _X_train, _X_test, _y_train, _y_test, verbose=True,
                          _min_cutoff=0.5, _max_cutoff=1.5):
 
-    corr = spearmanr(_X).correlation
+    # FIXED 2026-12-11: numpy 2.5 / scipy 1.18 spearmanr fails on the object array a pyarrow-typed frame gives
+    corr = spearmanr(_X.to_numpy(dtype=float)).correlation
 
     # Ensure the correlation matrix is symmetric
     corr = (corr + corr.T) / 2
